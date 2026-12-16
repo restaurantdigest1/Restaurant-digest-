@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin — Restaurant Digest</title><link rel="stylesheet" href="styles.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
+<body class="admin-body"><header class="topbar"><a class="brand" href="index.html"><span class="brand-mark">RD</span><span>RESTAURANT <b>DIGEST</b></span></a><a href="index.html">← Public website</a></header>
+<main class="admin-wrap"><p class="eyebrow">PRIVATE WORKSPACE</p><h1>Admin dashboard</h1><p class="section-note">Sign in with the email account you registered in Supabase Authentication.</p>
+<div id="login-panel" class="panel"><h2>Administrator sign in</h2><form id="login-form"><label>Email<input id="email" type="email" required autocomplete="username"></label><label>Password<input id="password" type="password" required autocomplete="current-password"></label><button class="primary-btn" type="submit">Sign in</button></form><p id="login-message" class="status"></p></div>
+<div id="dashboard" class="panel hidden"><div class="dash-head"><h2>Restaurant listings</h2><button id="logout" class="secondary-btn">Sign out</button></div>
+<form id="restaurant-form" class="restaurant-form">
+<h3>Add or update a restaurant</h3>
+<label>Restaurant name<input id="r-name" required></label><label>URL slug (e.g. sample-restaurant)<input id="r-slug" required></label><label>City<input id="r-city"></label><label>Address<input id="r-address"></label><label>Short description<textarea id="r-description" rows="3"></textarea></label>
+<p class="hint">New listings stay unpublished and unranked until you evaluate and publish them. Do not enter scores unless an evaluation has actually been completed.</p>
+<button class="primary-btn" type="submit">Save pending listing</button><p id="save-message" class="status"></p>
+</form><div id="admin-list"></div></div></main>
+<script src="config.js"></script><script src="admin.js"></script></body></html>
