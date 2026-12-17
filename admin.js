@@ -21,16 +21,43 @@ document.addEventListener("DOMContentLoaded", () => {
     config.supabasePublishableKey
   );
 
+  const ratingFields = [
+    { key: "food_quality", label: "Food quality", weight: 30 },
+    { key: "customer_service", label: "Customer service", weight: 20 },
+    { key: "cleanliness", label: "Cleanliness", weight: 15 },
+    { key: "value_for_money", label: "Value for money", weight: 15 },
+    { key: "atmosphere", label: "Atmosphere", weight: 10 },
+    { key: "consistency", label: "Consistency", weight: 10 }
+  ];
+
+  const ratingLabels = {
+    1: "Poor",
+    2: "Average",
+    3: "Good",
+    4: "Excellent"
+  };
+
   function withTimeout(promise, label) {
     let timer;
+
     return Promise.race([
       promise,
       new Promise((_, reject) => {
         timer = setTimeout(() => {
-          reject(new Error(label + " timed out. Please refresh and try again."));
+          reject(
+            new Error(label + " timed out. Please refresh and try again.")
+          );
         }, 20000);
       })
     ]).finally(() => clearTimeout(timer));
+  }
+
+  function calculateWeightedScore(ratings) {
+    const total = ratingFields.reduce((sum, field) => {
+      return sum + (ratings[field.key] / 4) * field.weight;
+    }, 0);
+
+    return Math.round(total);
   }
 
   async function changePublication(restaurant, publish, button) {
@@ -58,13 +85,167 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  async function saveEvaluation(restaurant, ratings, button, message) {
+    const score = calculateWeightedScore(ratings);
+
+    button.disabled = true;
+    button.textContent = "Saving evaluation...";
+    message.textContent = "";
+
+    try {
+      const { data, error } = await withTimeout(
+        db.from("restaurants")
+          .update({
+            food_quality: ratings.food_quality,
+            customer_service: ratings.customer_service,
+            cleanliness: ratings.cleanliness,
+            value_for_money: ratings.value_for_money,
+            atmosphere: ratings.atmosphere,
+            consistency: ratings.consistency,
+            weighted_score: score,
+            evaluation_status: "evaluated",
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", restaurant.id)
+          .select("id")
+          .single(),
+        "Saving evaluation"
+      );
+
+      if (error) throw error;
+      if (!data) throw new Error("The evaluation was not saved.");
+
+      message.textContent =
+        "Evaluation saved. Weighted score: " + score + "/100.";
+
+      await loadRestaurants();
+    } catch (error) {
+      message.textContent = "Could not save evaluation: " + error.message;
+      button.disabled = false;
+      button.textContent = "Save evaluation";
+    }
+  }
+
+  function createEvaluationForm(restaurant) {
+    const form = document.createElement("form");
+    form.className = "evaluation-form";
+
+    const heading = document.createElement("h4");
+    heading.textContent = "Restaurant evaluation";
+    form.appendChild(heading);
+
+    const note = document.createElement("p");
+    note.textContent =
+      "Choose one rating for each category. Only evaluate restaurants you have actually reviewed.";
+    form.appendChild(note);
+
+    const selects = {};
+
+    ratingFields.forEach(field => {
+      const label = document.createElement("label");
+      label.textContent = field.label + " (" + field.weight + "%)";
+
+      const select = document.createElement("select");
+      select.required = true;
+      select.name = field.key;
+
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Choose rating";
+      select.appendChild(placeholder);
+
+      Object.entries(ratingLabels).forEach(([value, text]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = text;
+        select.appendChild(option);
+      });
+
+      const existingValue = restaurant[field.key];
+
+      if (existingValue !== null && existingValue !== undefined) {
+        select.value = String(existingValue);
+      }
+
+      label.appendChild(select);
+      form.appendChild(label);
+      selects[field.key] = select;
+    });
+
+    const preview = document.createElement("p");
+    preview.className = "status";
+    preview.textContent = "Select all six ratings to calculate the score.";
+    form.appendChild(preview);
+
+    function getRatings() {
+      const ratings = {};
+
+      for (const field of ratingFields) {
+        const value = Number(selects[field.key].value);
+
+        if (!value || value < 1 || value > 4) {
+          return null;
+        }
+
+        ratings[field.key] = value;
+      }
+
+      return ratings;
+    }
+
+    function updatePreview() {
+      const ratings = getRatings();
+
+      preview.textContent = ratings
+        ? "Calculated weighted score: " +
+          calculateWeightedScore(ratings) +
+          "/100"
+        : "Select all six ratings to calculate the score.";
+    }
+
+    Object.values(selects).forEach(select => {
+      select.addEventListener("change", updatePreview);
+    });
+
+    updatePreview();
+
+    const message = document.createElement("p");
+    message.className = "status";
+    form.appendChild(message);
+
+    const button = document.createElement("button");
+    button.type = "submit";
+    button.className = "primary-btn";
+    button.textContent = "Save evaluation";
+    form.appendChild(button);
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+
+      const ratings = getRatings();
+
+      if (!ratings) {
+        message.textContent = "Please complete all six ratings.";
+        return;
+      }
+
+      saveEvaluation(restaurant, ratings, button, message);
+    });
+
+    return form;
+  }
+
   async function loadRestaurants() {
     adminList.textContent = "Loading listings...";
 
     try {
       const { data, error } = await withTimeout(
         db.from("restaurants")
-          .select("id,name,city,evaluation_status,is_published")
+          .select(
+            "id,name,city,evaluation_status,is_published," +
+            "food_quality,customer_service,cleanliness," +
+            "value_for_money,atmosphere,consistency,weighted_score"
+          )
           .order("created_at", { ascending: false }),
         "Loading restaurants"
       );
@@ -90,10 +271,27 @@ document.addEventListener("DOMContentLoaded", () => {
           (restaurant.city || "City not listed") +
           " · " +
           (restaurant.evaluation_status || "Not evaluated") +
-          (restaurant.is_published ? " · Published" : " · Not published");
+          (restaurant.is_published
+            ? " · Published"
+            : " · Not published");
+
+        item.append(name, details);
+
+        if (
+          restaurant.evaluation_status === "evaluated" &&
+          restaurant.weighted_score !== null
+        ) {
+          const score = document.createElement("p");
+          score.textContent =
+            "Weighted score: " + restaurant.weighted_score + "/100";
+          item.appendChild(score);
+        }
+
+        item.appendChild(createEvaluationForm(restaurant));
 
         const publishButton = document.createElement("button");
         publishButton.type = "button";
+        publishButton.className = "secondary-btn";
         publishButton.textContent =
           restaurant.is_published ? "Unpublish" : "Publish";
 
@@ -105,11 +303,12 @@ document.addEventListener("DOMContentLoaded", () => {
           );
         });
 
-        item.append(name, details, publishButton);
+        item.appendChild(publishButton);
         adminList.appendChild(item);
       });
     } catch (error) {
-      adminList.textContent = "Could not load listings: " + error.message;
+      adminList.textContent =
+        "Could not load listings: " + error.message;
     }
   }
 
@@ -130,11 +329,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!admin) {
       await db.auth.signOut();
-      throw new Error("This account is not listed as an administrator.");
+      throw new Error(
+        "This account is not listed as an administrator."
+      );
     }
 
     loginPanel.classList.add("hidden");
     dashboard.classList.remove("hidden");
+
     await loadRestaurants();
   }
 
@@ -179,12 +381,14 @@ document.addEventListener("DOMContentLoaded", () => {
       loginPanel.classList.remove("hidden");
       loginMessage.textContent = "You have signed out.";
     } catch (error) {
-      loginMessage.textContent = "Sign-out problem: " + error.message;
+      loginMessage.textContent =
+        "Sign-out problem: " + error.message;
     }
   });
 
   restaurantForm.addEventListener("submit", async event => {
     event.preventDefault();
+
     saveMessage.textContent = "Saving pending listing...";
 
     const restaurant = {
