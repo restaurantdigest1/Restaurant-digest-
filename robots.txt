@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sandrine331.github.io/Restaurant-digest-/sitemap.xml
