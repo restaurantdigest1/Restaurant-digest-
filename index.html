@@ -1,11 +1,134 @@
+
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+
   <meta name="description" content="Discover restaurants in Rwanda with Restaurant Digest. Compare food quality, service, cleanliness, value and atmosphere through independent editorial evaluations.">
+
   <title>Restaurant Digest — Discover, Compare & Choose Restaurants</title>
+
   <link rel="canonical" href="https://sandrine331.github.io/Restaurant-digest-/">
-<meta name="description" content="Discover restaurants in Rwanda with Restaurant Digest. Compare food quality, service, cleanliness, value and atmosphere through independent editorial evaluations.">
-<title>Restaurant Digest — Discover, Compare & Choose Restaurants</title>
-<link rel="canonical" href="https://sandrine331.github.io/Restaurant-digest-/">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#">
+    <span class="brand-mark">RD</span>
+    <span>RESTAURANT <b>DIGEST</b></span>
+  </a>
+
+  <nav>
+    <a href="#discover">Discover</a>
+    <a href="#about">Our method</a>
+    <a class="nav-admin" href="admin.html">Admin</a>
+  </nav>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">THE RESTAURANT EDIT</p>
+
+      <h1>Find your<br><em>next favourite</em><br>table.</h1>
+
+      <p class="hero-intro">
+        Thoughtful restaurant discovery, independent evaluations and clear comparisons.
+      </p>
+
+      <a class="primary-btn" href="#discover">
+        Explore restaurants <span>↗</span>
+      </a>
+
+      <p class="hero-note">Starting in Rwanda. Made for everywhere.</p>
+    </div>
+
+    <div class="hero-image" role="img" aria-label="Beautifully set restaurant dining table">
+      <div class="image-caption">
+        <span>GOOD FOOD. WELL FOUND.</span>
+        <span>01 / DISCOVER</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="intro-strip">
+    <span>DISCOVER</span>
+    <i>✳</i>
+    <span>COMPARE</span>
+    <i>✳</i>
+    <span>CHOOSE</span>
+  </section>
+
+  <section id="discover" class="section">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">THE DIRECTORY</p>
+        <h2>Restaurants worth knowing.</h2>
+      </div>
+
+      <p class="section-note">
+        Explore published listings. Official rankings appear only after a documented evaluation.
+      </p>
+    </div>
+
+    <div class="filters">
+      <input id="search" type="search" placeholder="Search restaurant or city…" aria-label="Search restaurants">
+
+      <select id="city">
+        <option value="">All locations</option>
+      </select>
+    </div>
+
+    <div id="status" class="status">Connecting to the directory…</div>
+    <div id="restaurants" class="restaurant-grid"></div>
+  </section>
+
+  <section id="about" class="method">
+    <div>
+      <p class="eyebrow">HOW WE EVALUATE</p>
+      <h2>Clear criteria.<br><em>Independent judgement.</em></h2>
+    </div>
+
+    <div class="method-copy">
+      <p>
+        Restaurant Digest uses a consistent editorial framework. Food quality, service, cleanliness, value, atmosphere and consistency are assessed separately.
+      </p>
+
+      <p>
+        Listings are not automatically ranked by customer ratings or paid placement. Sponsored content, if introduced, will be clearly labelled and kept separate from editorial scores.
+      </p>
+
+      <div class="score-line">
+        <span>OUR EDITORIAL SCORE</span>
+        <strong> / 100</strong>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <a class="brand" href="#">
+    <span class="brand-mark">RD</span>
+    <span>RESTAURANT <b>DIGEST</b></span>
+  </a>
+
+  <span>Discover. Compare. Choose.</span>
+  <span>© <span id="year"></span> Restaurant Digest</span>
+</footer>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
