@@ -23,7 +23,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function withTimeout(promise, label) {
     let timer;
-
     return Promise.race([
       promise,
       new Promise((_, reject) => {
@@ -97,6 +96,7 @@ document.addEventListener("DOMContentLoaded", () => {
         publishButton.type = "button";
         publishButton.textContent =
           restaurant.is_published ? "Unpublish" : "Publish";
+
         publishButton.addEventListener("click", () => {
           changePublication(
             restaurant,
@@ -155,6 +155,7 @@ document.addEventListener("DOMContentLoaded", () => {
       );
 
       if (error) throw error;
+
       await showDashboard(data.user);
     } catch (error) {
       loginMessage.textContent = "Login problem: " + error.message;
