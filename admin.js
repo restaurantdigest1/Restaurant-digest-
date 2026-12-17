@@ -28,10 +28,35 @@ document.addEventListener("DOMContentLoaded", () => {
       promise,
       new Promise((_, reject) => {
         timer = setTimeout(() => {
-          reject(new Error(label + " timed out. Please refresh the page and try again."));
+          reject(new Error(label + " timed out. Please refresh and try again."));
         }, 20000);
       })
     ]).finally(() => clearTimeout(timer));
+  }
+
+  async function changePublication(restaurant, publish, button) {
+    button.disabled = true;
+    button.textContent = publish ? "Publishing..." : "Unpublishing...";
+
+    try {
+      const { data, error } = await withTimeout(
+        db.from("restaurants")
+          .update({ is_published: publish })
+          .eq("id", restaurant.id)
+          .select("id")
+          .single(),
+        "Updating publication"
+      );
+
+      if (error) throw error;
+      if (!data) throw new Error("The restaurant was not updated.");
+
+      await loadRestaurants();
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = publish ? "Publish" : "Unpublish";
+      alert("Could not update listing: " + error.message);
+    }
   }
 
   async function loadRestaurants() {
@@ -68,7 +93,19 @@ document.addEventListener("DOMContentLoaded", () => {
           (restaurant.evaluation_status || "Not evaluated") +
           (restaurant.is_published ? " · Published" : " · Not published");
 
-        item.append(name, details);
+        const publishButton = document.createElement("button");
+        publishButton.type = "button";
+        publishButton.textContent =
+          restaurant.is_published ? "Unpublish" : "Publish";
+        publishButton.addEventListener("click", () => {
+          changePublication(
+            restaurant,
+            !restaurant.is_published,
+            publishButton
+          );
+        });
+
+        item.append(name, details, publishButton);
         adminList.appendChild(item);
       });
     } catch (error) {
@@ -118,7 +155,6 @@ document.addEventListener("DOMContentLoaded", () => {
       );
 
       if (error) throw error;
-
       await showDashboard(data.user);
     } catch (error) {
       loginMessage.textContent = "Login problem: " + error.message;
