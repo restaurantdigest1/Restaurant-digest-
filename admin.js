@@ -1,5 +1,5 @@
 
-document.addEventListener("DOMContentLoaded", async () => {
+document.addEventListener("DOMContentLoaded", () => {
   const config = window.RESTAURANT_DIGEST_CONFIG;
   const loginPanel = document.getElementById("login-panel");
   const dashboard = document.getElementById("dashboard");
@@ -8,9 +8,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   const restaurantForm = document.getElementById("restaurant-form");
   const saveMessage = document.getElementById("save-message");
   const adminList = document.getElementById("admin-list");
+  const logoutButton = document.getElementById("logout");
 
   if (!config || !window.supabase) {
-    loginMessage.textContent = "Website configuration is missing. Please set up config.js.";
+    loginMessage.textContent =
+      "Website configuration is missing. Please check config.js.";
     return;
   }
 
@@ -19,62 +21,79 @@ document.addEventListener("DOMContentLoaded", async () => {
     config.supabasePublishableKey
   );
 
+  function withTimeout(promise, label) {
+    let timer;
+
+    return Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(label + " timed out. Please refresh the page and try again."));
+        }, 20000);
+      })
+    ]).finally(() => clearTimeout(timer));
+  }
+
   async function loadRestaurants() {
     adminList.textContent = "Loading listings...";
 
-    const { data, error } = await db
-      .from("restaurants")
-      .select("id,name,city,evaluation_status,is_published")
-      .order("created_at", { ascending: false });
+    try {
+      const { data, error } = await withTimeout(
+        db.from("restaurants")
+          .select("id,name,city,evaluation_status,is_published")
+          .order("created_at", { ascending: false }),
+        "Loading restaurants"
+      );
 
-    if (error) {
+      if (error) throw error;
+
+      adminList.innerHTML = "";
+
+      if (!data || data.length === 0) {
+        adminList.textContent = "No restaurant listings yet.";
+        return;
+      }
+
+      data.forEach(restaurant => {
+        const item = document.createElement("div");
+        item.className = "panel";
+
+        const name = document.createElement("h3");
+        name.textContent = restaurant.name;
+
+        const details = document.createElement("p");
+        details.textContent =
+          (restaurant.city || "City not listed") +
+          " · " +
+          (restaurant.evaluation_status || "Not evaluated") +
+          (restaurant.is_published ? " · Published" : " · Not published");
+
+        item.append(name, details);
+        adminList.appendChild(item);
+      });
+    } catch (error) {
       adminList.textContent = "Could not load listings: " + error.message;
-      return;
     }
-
-    adminList.innerHTML = "";
-
-    if (!data || data.length === 0) {
-      adminList.textContent = "No restaurant listings yet.";
-      return;
-    }
-
-    data.forEach(restaurant => {
-      const item = document.createElement("div");
-      item.className = "panel";
-
-      const name = document.createElement("h3");
-      name.textContent = restaurant.name;
-
-      const details = document.createElement("p");
-      details.textContent =
-        (restaurant.city || "City not listed") +
-        " · " +
-        restaurant.evaluation_status +
-        (restaurant.is_published ? " · Published" : " · Not published");
-
-      item.append(name, details);
-      adminList.appendChild(item);
-    });
   }
 
   async function showDashboard(user) {
-    const { data: admin, error } = await db
-      .from("admin_users")
-      .select("user_id")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (error) {
-      loginMessage.textContent = "Admin check failed: " + error.message;
-      return;
+    if (!user) {
+      throw new Error("No signed-in user was returned.");
     }
+
+    const { data: admin, error } = await withTimeout(
+      db.from("admin_users")
+        .select("user_id")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      "Administrator verification"
+    );
+
+    if (error) throw error;
 
     if (!admin) {
       await db.auth.signOut();
-      loginMessage.textContent =
-        "Admin record not found. Signed-in account ID: " + user.id;
-      return;
+      throw new Error("This account is not listed as an administrator.");
     }
 
     loginPanel.classList.add("hidden");
@@ -84,29 +103,47 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   loginForm.addEventListener("submit", async event => {
     event.preventDefault();
-    loginMessage.textContent = "Signing in...";
 
+    const button = loginForm.querySelector('button[type="submit"]');
     const email = document.getElementById("email").value.trim();
     const password = document.getElementById("password").value;
 
-    const { data, error } = await db.auth.signInWithPassword({
-      email,
-      password
-    });
+    loginMessage.textContent = "Signing in...";
+    button.disabled = true;
 
-    if (error) {
-      loginMessage.textContent = "Sign-in failed: " + error.message;
-      return;
+    try {
+      const { data, error } = await withTimeout(
+        db.auth.signInWithPassword({ email, password }),
+        "Sign-in"
+      );
+
+      if (error) throw error;
+
+      await showDashboard(data.user);
+    } catch (error) {
+      loginMessage.textContent = "Login problem: " + error.message;
+    } finally {
+      button.disabled = false;
     }
-
-    await showDashboard(data.user);
   });
 
-  document.getElementById("logout").addEventListener("click", async () => {
-    await db.auth.signOut();
-    dashboard.classList.add("hidden");
-    loginPanel.classList.remove("hidden");
-    loginMessage.textContent = "You have signed out.";
+  logoutButton.addEventListener("click", async () => {
+    loginMessage.textContent = "Signing out...";
+
+    try {
+      const { error } = await withTimeout(
+        db.auth.signOut(),
+        "Sign-out"
+      );
+
+      if (error) throw error;
+
+      dashboard.classList.add("hidden");
+      loginPanel.classList.remove("hidden");
+      loginMessage.textContent = "You have signed out.";
+    } catch (error) {
+      loginMessage.textContent = "Sign-out problem: " + error.message;
+    }
   });
 
   restaurantForm.addEventListener("submit", async event => {
@@ -124,29 +161,43 @@ document.addEventListener("DOMContentLoaded", async () => {
     };
 
     if (!restaurant.name || !restaurant.slug) {
-      saveMessage.textContent = "Restaurant name and URL slug are required.";
+      saveMessage.textContent =
+        "Restaurant name and URL slug are required.";
       return;
     }
 
-    const { error } = await db
-      .from("restaurants")
-      .insert(restaurant);
+    try {
+      const { error } = await withTimeout(
+        db.from("restaurants").insert(restaurant),
+        "Saving restaurant"
+      );
 
-    if (error) {
+      if (error) throw error;
+
+      saveMessage.textContent =
+        "Saved as a pending listing. It is not published or ranked.";
+
+      restaurantForm.reset();
+      await loadRestaurants();
+    } catch (error) {
       saveMessage.textContent = "Could not save: " + error.message;
-      return;
     }
-
-    saveMessage.textContent =
-      "Saved successfully as a pending listing. It is not published or ranked.";
-
-    restaurantForm.reset();
-    await loadRestaurants();
   });
 
-  const { data } = await db.auth.getSession();
+  (async () => {
+    try {
+      const { data, error } = await withTimeout(
+        db.auth.getSession(),
+        "Checking your session"
+      );
 
-  if (data.session) {
-    await showDashboard(data.session.user);
-  }
+      if (error) throw error;
+
+      if (data.session) {
+        await showDashboard(data.session.user);
+      }
+    } catch (error) {
+      loginMessage.textContent = error.message;
+    }
+  })();
 });
