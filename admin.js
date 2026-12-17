@@ -10,8 +10,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const adminList = document.getElementById("admin-list");
 
   if (!config || !window.supabase) {
-    loginMessage.textContent =
-      "Website configuration is missing. Please set up config.js.";
+    loginMessage.textContent = "Website configuration is missing. Please set up config.js.";
     return;
   }
 
@@ -66,10 +65,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    if (error || !admin) {
+    if (error) {
+      loginMessage.textContent = "Admin check failed: " + error.message;
+      return;
+    }
+
+    if (!admin) {
       await db.auth.signOut();
       loginMessage.textContent =
-        "This account is not registered as a Restaurant Digest administrator.";
+        "Admin record not found. Signed-in account ID: " + user.id;
       return;
     }
 
