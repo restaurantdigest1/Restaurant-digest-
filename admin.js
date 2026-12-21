@@ -1,3 +1,4 @@
+
 document.addEventListener("DOMContentLoaded", () => {
   const config = window.RESTAURANT_DIGEST_CONFIG;
 
@@ -44,7 +45,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const { data, error } = await timeout(
         db.from("restaurants")
-          .select("id,name,city,country_code,rank_number,is_published")
+          .select("id,name,city,country_code,rank_number,is_published,cuisine_type,photo_url")
           .order("rank_number", { ascending: true, nullsFirst: false }),
         "Loading restaurants"
       );
@@ -63,7 +64,7 @@ document.addEventListener("DOMContentLoaded", () => {
         item.className = "panel";
 
         const heading = document.createElement("h3");
-        heading.textContent = restaurant.name;
+        heading.textContent = restaurant.name || "Restaurant";
 
         const details = document.createElement("p");
         details.textContent =
@@ -72,6 +73,31 @@ document.addEventListener("DOMContentLoaded", () => {
           formatRank(restaurant.rank_number) +
           " · " +
           (restaurant.is_published ? "Published" : "Unpublished");
+
+        item.append(heading, details);
+
+        if (restaurant.cuisine_type) {
+          const cuisine = document.createElement("p");
+          cuisine.textContent = "Cuisine: " + restaurant.cuisine_type;
+          item.appendChild(cuisine);
+        }
+
+        if (restaurant.photo_url) {
+          const image = document.createElement("img");
+          image.src = restaurant.photo_url;
+          image.alt = restaurant.name + " restaurant";
+          image.loading = "lazy";
+          image.style.width = "100%";
+          image.style.maxWidth = "300px";
+          image.style.height = "180px";
+          image.style.objectFit = "cover";
+          image.style.borderRadius = "6px";
+          image.onerror = () => {
+            image.alt = "Restaurant photo could not be loaded.";
+            image.style.display = "none";
+          };
+          item.appendChild(image);
+        }
 
         const rankLabel = document.createElement("label");
         rankLabel.textContent = "Position (001–100)";
@@ -82,7 +108,6 @@ document.addEventListener("DOMContentLoaded", () => {
         rankInput.max = "100";
         rankInput.value = restaurant.rank_number || "";
         rankInput.placeholder = "Enter position";
-
         rankLabel.appendChild(rankInput);
 
         const message = document.createElement("p");
@@ -158,8 +183,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         item.append(
-          heading,
-          details,
           rankLabel,
           saveRankButton,
           publishButton,
@@ -252,6 +275,8 @@ document.addEventListener("DOMContentLoaded", () => {
       slug: document.getElementById("r-slug").value.trim(),
       city: document.getElementById("r-city").value.trim(),
       address: document.getElementById("r-address").value.trim(),
+      cuisine_type: document.getElementById("r-cuisine").value.trim(),
+      photo_url: document.getElementById("r-photo").value.trim(),
       description: document.getElementById("r-description").value.trim(),
       country_code: "RW",
       rank_number: Number(document.getElementById("r-rank").value),
