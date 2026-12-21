@@ -124,3 +124,5 @@ document.addEventListener("DOMContentLoaded", async () => {
       "Could not load restaurants: " + error.message;
   }
 });
+
+// Trigger a fresh GitHub Pages deployment.
