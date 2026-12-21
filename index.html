@@ -1,22 +1,409 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <meta name="description" content="Discover restaurants in Rwanda with Restaurant Digest. Compare food quality, service, cleanliness, value and atmosphere through independent editorial evaluations.">
+  <title>Top 100 Restaurants in Rwanda | Restaurant Digest</title>
 
-  <title>Restaurant Digest — Discover, Compare & Choose Restaurants</title>
+  <meta name="description" content="Discover the Top 100 Restaurants in Rwanda with Restaurant Digest. Explore restaurants, food cultures and memorable dining experiences.">
 
   <link rel="canonical" href="https://restaurantdigest1.github.io/Restaurant-digest-/">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="styles.css">
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #faf9f6;
+      color: #20251f;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .topbar {
+      min-height: 76px;
+      padding: 16px 7%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      background: #fff;
+      border-bottom: 1px solid #eae8e1;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .brand b {
+      color: #9b7540;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #203c2d;
+      color: white;
+      font-family: 'Playfair Display', serif;
+      font-size: 17px;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 25px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    nav a:hover {
+      color: #a17b45;
+    }
+
+    .nav-admin {
+      border: 1px solid #203c2d;
+      padding: 9px 15px;
+      border-radius: 4px;
+    }
+
+    .hero {
+      min-height: 510px;
+      padding: 65px 7%;
+      display: grid;
+      grid-template-columns: 1fr 1.05fr;
+      align-items: center;
+      gap: 55px;
+      background: #f0eee7;
+    }
+
+    .eyebrow {
+      color: #987443;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 2.5px;
+    }
+
+    .hero h1 {
+      margin: 20px 0;
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(43px, 6vw, 76px);
+      line-height: 1.08;
+      font-weight: 700;
+    }
+
+    .hero h1 em,
+    .section h2 em,
+    .about h2 em {
+      color: #a17b45;
+      font-weight: 600;
+    }
+
+    .hero-intro {
+      max-width: 430px;
+      color: #62665f;
+      font-size: 16px;
+      line-height: 1.8;
+    }
+
+    .primary-btn {
+      display: inline-block;
+      margin-top: 20px;
+      padding: 15px 22px;
+      background: #203c2d;
+      color: white;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 3px;
+    }
+
+    .primary-btn:hover {
+      background: #315640;
+    }
+
+    .hero-note {
+      margin-top: 28px;
+      color: #77796f;
+      font-size: 12px;
+    }
+
+    .hero-image {
+      min-height: 360px;
+      position: relative;
+      background:
+        linear-gradient(0deg, rgba(0,0,0,.38), transparent 45%),
+        url('https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1400&q=85') center/cover;
+      border-radius: 3px;
+    }
+
+    .image-caption {
+      position: absolute;
+      bottom: 20px;
+      left: 22px;
+      right: 22px;
+      display: flex;
+      justify-content: space-between;
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+    }
+
+    .intro-strip {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 35px;
+      padding: 24px 15px;
+      background: #203c2d;
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+
+    .intro-strip i {
+      color: #c5a36c;
+      font-style: normal;
+    }
+
+    .section {
+      padding: 85px 7%;
+      min-height: 350px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 25px;
+      margin-bottom: 35px;
+    }
+
+    .section h2,
+    .about h2 {
+      margin: 10px 0;
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(30px, 4vw, 45px);
+      line-height: 1.2;
+    }
+
+    .section-note {
+      max-width: 350px;
+      color: #73766e;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .top100-label {
+      margin: 12px 0 0;
+      color: #8a8c83;
+      font-size: 12px;
+      letter-spacing: 1px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 25px;
+    }
+
+    .filters input,
+    .filters select {
+      min-height: 48px;
+      padding: 0 15px;
+      border: 1px solid #deddd5;
+      border-radius: 3px;
+      background: white;
+      color: #30352e;
+      font: inherit;
+      font-size: 13px;
+    }
+
+    .filters input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .filters select {
+      min-width: 170px;
+    }
+
+    .status {
+      margin: 20px 0;
+      color: #77796f;
+      font-size: 13px;
+    }
+
+    .restaurant-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .restaurant-card {
+      padding: 24px;
+      background: white;
+      border: 1px solid #e9e6de;
+      border-radius: 4px;
+      transition: transform .2s, box-shadow .2s;
+    }
+
+    .restaurant-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 28px rgba(0,0,0,.06);
+    }
+
+    .restaurant-rank {
+      display: inline-block;
+      margin-bottom: 13px;
+      color: #a17b45;
+      font-family: 'Playfair Display', serif;
+      font-size: 25px;
+      font-weight: 700;
+    }
+
+    .restaurant-card h3 {
+      margin: 0 0 8px;
+      font-family: 'Playfair Display', serif;
+      font-size: 23px;
+    }
+
+    .restaurant-location,
+    .restaurant-address {
+      color: #77796f;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .restaurant-description {
+      margin-top: 15px;
+      color: #555950;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .about {
+      padding: 75px 7%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 55px;
+      background: #eeece4;
+    }
+
+    .about-copy {
+      color: #62665f;
+      font-size: 14px;
+      line-height: 1.9;
+    }
+
+    .about-copy p {
+      margin-top: 0;
+      margin-bottom: 18px;
+    }
+
+    .about-note {
+      padding-top: 18px;
+      border-top: 1px solid #d6d2c6;
+      color: #203c2d;
+      font-weight: 700;
+    }
+
+    footer {
+      padding: 28px 7%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 18px;
+      background: #172b20;
+      color: white;
+      font-size: 11px;
+    }
+
+    footer .brand-mark {
+      background: #a17b45;
+    }
+
+    @media (max-width: 700px) {
+      .topbar {
+        padding: 14px 5%;
+      }
+
+      nav {
+        gap: 12px;
+        font-size: 11px;
+      }
+
+      .hero {
+        grid-template-columns: 1fr;
+        padding: 55px 6%;
+        gap: 35px;
+      }
+
+      .hero-image {
+        min-height: 260px;
+      }
+
+      .section {
+        padding: 60px 6%;
+      }
+
+      .section-head {
+        display: block;
+      }
+
+      .section-note {
+        margin-top: 15px;
+      }
+
+      .filters {
+        flex-direction: column;
+      }
+
+      .filters select {
+        width: 100%;
+      }
+
+      .restaurant-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .about {
+        grid-template-columns: 1fr;
+        padding: 55px 6%;
+        gap: 20px;
+      }
+
+      footer {
+        padding: 25px 6%;
+      }
+    }
+  </style>
 </head>
 
 <body>
@@ -29,7 +416,7 @@
 
   <nav>
     <a href="#discover">Discover</a>
-    <a href="#about">Our method</a>
+    <a href="#about">About us</a>
     <a class="nav-admin" href="admin.html">Admin</a>
   </nav>
 </header>
@@ -38,24 +425,27 @@
 
   <section class="hero">
     <div class="hero-copy">
-      <p class="eyebrow">THE RESTAURANT EDIT</p>
+      <p class="eyebrow">THE WORLD OF DINING</p>
 
-      <h1>Find your<br><em>next favourite</em><br>table.</h1>
+      <h1>Discover your<br><em>next great</em><br>table.</h1>
 
       <p class="hero-intro">
-        Thoughtful restaurant discovery, independent evaluations and clear comparisons.
+        Explore remarkable restaurants, discover different food cultures
+        and find places worth experiencing.
       </p>
 
       <a class="primary-btn" href="#discover">
-        Explore restaurants <span>↗</span>
+        Explore the Top 100 ↗
       </a>
 
-      <p class="hero-note">Starting in Rwanda. Made for everywhere.</p>
+      <p class="hero-note">
+        Starting in Rwanda. Made for everywhere.
+      </p>
     </div>
 
-    <div class="hero-image" role="img" aria-label="Beautifully set restaurant dining table">
+    <div class="hero-image" role="img" aria-label="Restaurant dining experience">
       <div class="image-caption">
-        <span>GOOD FOOD. WELL FOUND.</span>
+        <span>GOOD FOOD. GREAT EXPERIENCES.</span>
         <span>01 / DISCOVER</span>
       </div>
     </div>
@@ -64,55 +454,81 @@
   <section class="intro-strip">
     <span>DISCOVER</span>
     <i>✳</i>
-    <span>COMPARE</span>
+    <span>EXPLORE</span>
     <i>✳</i>
-    <span>CHOOSE</span>
+    <span>EXPERIENCE</span>
+    <i>✳</i>
+    <span>CELEBRATE</span>
   </section>
 
   <section id="discover" class="section">
+
     <div class="section-head">
       <div>
-        <p class="eyebrow">THE DIRECTORY</p>
-        <h2>Restaurants worth knowing.</h2>
+        <p class="eyebrow">RESTAURANT DIGEST · RWANDA</p>
+        <h2>Top 100 Restaurants<br><em>in Rwanda.</em></h2>
+        <p class="top100-label">
+          A curated directory of restaurants and dining experiences.
+        </p>
       </div>
 
       <p class="section-note">
-        Explore published listings. Official rankings appear only after a documented evaluation.
+        Explore our numbered selection of restaurants.
+        Every place has its own character, cuisine and story.
       </p>
     </div>
 
     <div class="filters">
-      <input id="search" type="search" placeholder="Search restaurant or city…" aria-label="Search restaurants">
+      <input
+        id="search"
+        type="search"
+        placeholder="Search restaurant or city..."
+        aria-label="Search restaurants"
+      >
 
-      <select id="city">
+      <select id="city" aria-label="Filter by city">
         <option value="">All locations</option>
       </select>
     </div>
 
-    <div id="status" class="status">Connecting to the directory…</div>
+    <div id="status" class="status">
+      Loading restaurants...
+    </div>
+
     <div id="restaurants" class="restaurant-grid"></div>
+
   </section>
 
-  <section id="about" class="method">
+  <section id="about" class="about">
+
     <div>
-      <p class="eyebrow">HOW WE EVALUATE</p>
-      <h2>Clear criteria.<br><em>Independent judgement.</em></h2>
+      <p class="eyebrow">ABOUT RESTAURANT DIGEST</p>
+      <h2>Good places.<br><em>Worth discovering.</em></h2>
     </div>
 
-    <div class="method-copy">
+    <div class="about-copy">
       <p>
-        Restaurant Digest uses a consistent editorial framework. Food quality, service, cleanliness, value, atmosphere and consistency are assessed separately.
+        Restaurant Digest is a restaurant discovery and editorial
+        publication created to help people explore dining experiences
+        around the world.
       </p>
 
       <p>
-        Listings are not automatically ranked by customer ratings or paid placement. Sponsored content, if introduced, will be clearly labelled and kept separate from editorial scores.
+        We begin with Rwanda and its diverse restaurant scene.
+        Our Top 100 is presented as a numbered selection, giving
+        restaurants from different cuisines and cultures their own place.
       </p>
 
-      <div class="score-line">
-        <span>OUR EDITORIAL SCORE</span>
-        <strong> / 100</strong>
-      </div>
+      <p>
+        Our goal is to celebrate food, hospitality, creativity and
+        the people who make dining memorable.
+      </p>
+
+      <p class="about-note">
+        Restaurant Digest — Starting in Rwanda. Made for everywhere.
+      </p>
     </div>
+
   </section>
 
 </main>
@@ -123,7 +539,8 @@
     <span>RESTAURANT <b>DIGEST</b></span>
   </a>
 
-  <span>Discover. Compare. Choose.</span>
+  <span>Discover. Explore. Experience.</span>
+
   <span>© <span id="year"></span> Restaurant Digest</span>
 </footer>
 
