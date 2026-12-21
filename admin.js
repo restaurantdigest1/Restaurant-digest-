@@ -39,20 +39,46 @@ document.addEventListener("DOMContentLoaded", () => {
     return rank ? String(rank).padStart(3, "0") : "Unranked";
   }
 
+  function makeField(labelText, value, type = "text") {
+    const label = document.createElement("label");
+    label.textContent = labelText;
+
+    const input = document.createElement("input");
+    input.type = type;
+    input.value = value || "";
+
+    label.appendChild(input);
+
+    return { label, input };
+  }
+
+  function makeTextarea(labelText, value) {
+    const label = document.createElement("label");
+    label.textContent = labelText;
+
+    const input = document.createElement("textarea");
+    input.rows = 4;
+    input.value = value || "";
+
+    label.appendChild(input);
+
+    return { label, input };
+  }
+
   async function loadRestaurants() {
     adminList.textContent = "Loading listings...";
 
     try {
       const { data, error } = await timeout(
         db.from("restaurants")
-          .select("id,name,city,country_code,rank_number,is_published,cuisine_type,photo_url")
+          .select("id,name,slug,city,address,description,country_code,rank_number,is_published,cuisine_type,photo_url")
           .order("rank_number", { ascending: true, nullsFirst: false }),
         "Loading restaurants"
       );
 
       if (error) throw error;
 
-      adminList.innerHTML = "";
+      adminList.replaceChildren();
 
       if (!data || data.length === 0) {
         adminList.textContent = "No restaurants have been added yet.";
@@ -85,19 +111,125 @@ document.addEventListener("DOMContentLoaded", () => {
         if (restaurant.photo_url) {
           const image = document.createElement("img");
           image.src = restaurant.photo_url;
-          image.alt = restaurant.name + " restaurant";
+          image.alt = (restaurant.name || "Restaurant") + " photo";
           image.loading = "lazy";
           image.style.width = "100%";
           image.style.maxWidth = "300px";
           image.style.height = "180px";
           image.style.objectFit = "cover";
           image.style.borderRadius = "6px";
+
           image.onerror = () => {
-            image.alt = "Restaurant photo could not be loaded.";
             image.style.display = "none";
           };
+
           item.appendChild(image);
         }
+
+        // EDIT DETAILS
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "secondary-btn";
+        editButton.textContent = "Edit details";
+
+        const editForm = document.createElement("form");
+        editForm.className = "hidden";
+
+        const name = makeField("Restaurant name", restaurant.name);
+        const slug = makeField("Slug", restaurant.slug);
+        const city = makeField("City", restaurant.city);
+        const address = makeField("Address", restaurant.address);
+        const cuisine = makeField("Cuisine type", restaurant.cuisine_type);
+        const photo = makeField("Restaurant photo URL", restaurant.photo_url, "url");
+        const description = makeTextarea(
+          "Short description",
+          restaurant.description
+        );
+
+        [
+          name.label,
+          slug.label,
+          city.label,
+          address.label,
+          cuisine.label,
+          photo.label,
+          description.label
+        ].forEach(field => editForm.appendChild(field));
+
+        const editMessage = document.createElement("p");
+        editMessage.className = "status";
+
+        const updateButton = document.createElement("button");
+        updateButton.type = "submit";
+        updateButton.className = "primary-btn";
+        updateButton.textContent = "Save details";
+
+        const cancelButton = document.createElement("button");
+        cancelButton.type = "button";
+        cancelButton.className = "secondary-btn";
+        cancelButton.textContent = "Cancel";
+
+        editForm.append(updateButton, cancelButton, editMessage);
+
+        editButton.addEventListener("click", () => {
+          editForm.classList.toggle("hidden");
+          editButton.textContent = editForm.classList.contains("hidden")
+            ? "Edit details"
+            : "Close editor";
+        });
+
+        cancelButton.addEventListener("click", () => {
+          editForm.classList.add("hidden");
+          editButton.textContent = "Edit details";
+        });
+
+        editForm.addEventListener("submit", async event => {
+          event.preventDefault();
+
+          if (!name.input.value.trim() || !slug.input.value.trim()) {
+            editMessage.textContent =
+              "Restaurant name and slug are required.";
+            return;
+          }
+
+          updateButton.disabled = true;
+          updateButton.textContent = "Saving...";
+
+          try {
+            const updates = {
+              name: name.input.value.trim(),
+              slug: slug.input.value.trim(),
+              city: city.input.value.trim(),
+              address: address.input.value.trim(),
+              cuisine_type: cuisine.input.value.trim(),
+              photo_url: photo.input.value.trim() || null,
+              description: description.input.value.trim()
+            };
+
+            const { error } = await timeout(
+              db.from("restaurants")
+                .update(updates)
+                .eq("id", restaurant.id),
+              "Saving restaurant details"
+            );
+
+            if (error) throw error;
+
+            editMessage.textContent = "Restaurant details updated.";
+            await loadRestaurants();
+          } catch (error) {
+            editMessage.textContent =
+              "Could not save details: " + error.message;
+
+            updateButton.disabled = false;
+            updateButton.textContent = "Save details";
+          }
+        });
+
+        item.append(editButton, editForm);
+
+        // SAVE POSITION
 
         const rankLabel = document.createElement("label");
         rankLabel.textContent = "Position (001–100)";
@@ -108,6 +240,7 @@ document.addEventListener("DOMContentLoaded", () => {
         rankInput.max = "100";
         rankInput.value = restaurant.rank_number || "";
         rankInput.placeholder = "Enter position";
+
         rankLabel.appendChild(rankInput);
 
         const message = document.createElement("p");
@@ -122,7 +255,8 @@ document.addEventListener("DOMContentLoaded", () => {
           const rank = Number(rankInput.value);
 
           if (!Number.isInteger(rank) || rank < 1 || rank > 100) {
-            message.textContent = "Enter a position between 1 and 100.";
+            message.textContent =
+              "Enter a position between 1 and 100.";
             return;
           }
 
@@ -139,14 +273,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (error) throw error;
 
-            message.textContent = "Position saved.";
             await loadRestaurants();
           } catch (error) {
-            message.textContent = "Could not save position: " + error.message;
+            message.textContent =
+              "Could not save position: " + error.message;
+
             saveRankButton.disabled = false;
             saveRankButton.textContent = "Save position";
           }
         });
+
+        // PUBLISH OR UNPUBLISH
 
         const publishButton = document.createElement("button");
         publishButton.type = "button";
@@ -156,7 +293,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         publishButton.addEventListener("click", async () => {
           if (!restaurant.is_published && !restaurant.rank_number) {
-            message.textContent = "Assign a position before publishing.";
+            message.textContent =
+              "Assign a position before publishing.";
             return;
           }
 
@@ -175,7 +313,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             await loadRestaurants();
           } catch (error) {
-            message.textContent = "Could not update: " + error.message;
+            message.textContent =
+              "Could not update: " + error.message;
+
             publishButton.disabled = false;
             publishButton.textContent =
               restaurant.is_published ? "Unpublish" : "Publish";
@@ -192,7 +332,8 @@ document.addEventListener("DOMContentLoaded", () => {
         adminList.appendChild(item);
       });
     } catch (error) {
-      adminList.textContent = "Could not load listings: " + error.message;
+      adminList.textContent =
+        "Could not load listings: " + error.message;
     }
   }
 
@@ -211,7 +352,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!admin) {
       await db.auth.signOut();
-      throw new Error("This account is not listed as an administrator.");
+      throw new Error(
+        "This account is not listed as an administrator."
+      );
     }
 
     loginPanel.classList.add("hidden");
@@ -240,7 +383,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
       await showDashboard(data.user);
     } catch (error) {
-      loginMessage.textContent = "Login problem: " + error.message;
+      loginMessage.textContent =
+        "Login problem: " + error.message;
     } finally {
       button.disabled = false;
     }
@@ -259,14 +403,20 @@ document.addEventListener("DOMContentLoaded", () => {
       loginPanel.classList.remove("hidden");
       loginMessage.textContent = "You have signed out.";
     } catch (error) {
-      loginMessage.textContent = "Sign-out problem: " + error.message;
+      loginMessage.textContent =
+        "Sign-out problem: " + error.message;
     }
   });
+
+  // ADD NEW RESTAURANT
 
   restaurantForm.addEventListener("submit", async event => {
     event.preventDefault();
 
-    const button = restaurantForm.querySelector('button[type="submit"]');
+    const button = restaurantForm.querySelector(
+      'button[type="submit"]'
+    );
+
     button.disabled = true;
     saveMessage.textContent = "Saving restaurant...";
 
@@ -276,7 +426,7 @@ document.addEventListener("DOMContentLoaded", () => {
       city: document.getElementById("r-city").value.trim(),
       address: document.getElementById("r-address").value.trim(),
       cuisine_type: document.getElementById("r-cuisine").value.trim(),
-      photo_url: document.getElementById("r-photo").value.trim(),
+      photo_url: document.getElementById("r-photo").value.trim() || null,
       description: document.getElementById("r-description").value.trim(),
       country_code: "RW",
       rank_number: Number(document.getElementById("r-rank").value),
@@ -291,7 +441,9 @@ document.addEventListener("DOMContentLoaded", () => {
         restaurant.rank_number < 1 ||
         restaurant.rank_number > 100
       ) {
-        throw new Error("Complete the name, slug and a position from 1 to 100.");
+        throw new Error(
+          "Complete the name, slug and a position from 1 to 100."
+        );
       }
 
       const { error } = await timeout(
@@ -307,7 +459,8 @@ document.addEventListener("DOMContentLoaded", () => {
       restaurantForm.reset();
       await loadRestaurants();
     } catch (error) {
-      saveMessage.textContent = "Could not save: " + error.message;
+      saveMessage.textContent =
+        "Could not save: " + error.message;
     } finally {
       button.disabled = false;
     }
