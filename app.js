@@ -36,7 +36,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       const matchesSearch =
         (restaurant.name || "").toLowerCase().includes(search) ||
         (restaurant.city || "").toLowerCase().includes(search) ||
-        (restaurant.description || "").toLowerCase().includes(search);
+        (restaurant.description || "").toLowerCase().includes(search) ||
+        (restaurant.cuisine_type || "").toLowerCase().includes(search);
 
       const matchesCity =
         !selectedCity || restaurant.city === selectedCity;
@@ -59,6 +60,26 @@ document.addEventListener("DOMContentLoaded", async () => {
       const card = document.createElement("article");
       card.className = "restaurant-card";
 
+      if (restaurant.photo_url) {
+        try {
+          const photoURL = new URL(restaurant.photo_url);
+
+          if (photoURL.protocol === "https:" || photoURL.protocol === "http:") {
+            const image = document.createElement("img");
+            image.className = "restaurant-photo";
+            image.src = photoURL.href;
+            image.alt = restaurant.name + " restaurant";
+            image.loading = "lazy";
+
+            image.onerror = () => image.remove();
+
+            card.appendChild(image);
+          }
+        } catch (error) {
+          console.warn("Invalid restaurant photo URL:", restaurant.name);
+        }
+      }
+
       const rank = document.createElement("span");
       rank.className = "restaurant-rank";
       rank.textContent = formatRank(restaurant.rank_number);
@@ -70,6 +91,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       location.className = "restaurant-location";
       location.textContent = restaurant.city || "Rwanda";
 
+      const cuisine = document.createElement("p");
+      cuisine.className = "restaurant-cuisine";
+      cuisine.textContent = restaurant.cuisine_type
+        ? "Cuisine · " + restaurant.cuisine_type
+        : "";
+
       const address = document.createElement("p");
       address.className = "restaurant-address";
       address.textContent = restaurant.address || "";
@@ -78,7 +105,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       description.className = "restaurant-description";
       description.textContent = restaurant.description || "";
 
-      card.append(rank, name, location, address, description);
+      card.append(
+        rank,
+        name,
+        location,
+        cuisine,
+        address,
+        description
+      );
+
       restaurantContainer.appendChild(card);
     });
   }
@@ -88,7 +123,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const { data, error } = await db
       .from("restaurants")
-      .select("id,name,city,address,description,rank_number,country_code")
+      .select(
+        "id,name,city,address,description,rank_number,country_code,cuisine_type,photo_url"
+      )
       .eq("country_code", "RW")
       .eq("is_published", true)
       .not("rank_number", "is", null)
@@ -124,5 +161,3 @@ document.addEventListener("DOMContentLoaded", async () => {
       "Could not load restaurants: " + error.message;
   }
 });
-
-// Trigger a fresh GitHub Pages deployment.
