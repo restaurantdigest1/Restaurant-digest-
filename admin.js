@@ -23,7 +23,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function timeout(promise, label) {
     let timer;
-
     return Promise.race([
       promise,
       new Promise((_, reject) => {
@@ -42,27 +41,69 @@ document.addEventListener("DOMContentLoaded", () => {
   function makeField(labelText, value, type = "text") {
     const label = document.createElement("label");
     label.textContent = labelText;
-
     const input = document.createElement("input");
     input.type = type;
     input.value = value || "";
-
     label.appendChild(input);
-
     return { label, input };
   }
 
   function makeTextarea(labelText, value) {
     const label = document.createElement("label");
     label.textContent = labelText;
-
     const input = document.createElement("textarea");
     input.rows = 4;
     input.value = value || "";
-
     label.appendChild(input);
-
     return { label, input };
+  }
+
+  async function uploadRestaurantPhoto(file, slug) {
+    if (!file) return null;
+
+    if (!file.type || !file.type.startsWith("image/")) {
+      throw new Error("Please choose an image file.");
+    }
+
+    if (file.size > 8 * 1024 * 1024) {
+      throw new Error("Please choose an image smaller than 8 MB.");
+    }
+
+    const extension = (file.name.split(".").pop() || "jpg")
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "") || "jpg";
+
+    const safeSlug = (slug || "restaurant")
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9-]/g, "-")
+      .replace(/-+/g, "-");
+
+    const uniqueName =
+      Date.now() + "-" + Math.random().toString(36).slice(2);
+
+    const filePath = safeSlug + "/" + uniqueName + "." + extension;
+
+    const { error } = await timeout(
+      db.storage.from("restaurant-photos").upload(filePath, file, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: file.type
+      }),
+      "Uploading restaurant photo"
+    );
+
+    if (error) throw error;
+
+    const { data } = db.storage
+      .from("restaurant-photos")
+      .getPublicUrl(filePath);
+
+    if (!data || !data.publicUrl) {
+      throw new Error("The photo uploaded, but its public URL could not be created.");
+    }
+
+    return data.publicUrl;
   }
 
   async function loadRestaurants() {
@@ -95,10 +136,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const details = document.createElement("p");
         details.textContent =
           (restaurant.city || "City not listed") +
-          " · " +
-          formatRank(restaurant.rank_number) +
-          " · " +
-          (restaurant.is_published ? "Published" : "Unpublished");
+          " · " + formatRank(restaurant.rank_number) +
+          " · " + (restaurant.is_published ? "Published" : "Unpublished");
 
         item.append(heading, details);
 
@@ -118,15 +157,11 @@ document.addEventListener("DOMContentLoaded", () => {
           image.style.height = "180px";
           image.style.objectFit = "cover";
           image.style.borderRadius = "6px";
-
-          image.onerror = () => {
-            image.style.display = "none";
-          };
-
+          image.onerror = () => image.style.display = "none";
           item.appendChild(image);
         }
 
-        // EDIT DETAILS
+        // EDIT RESTAURANT DETAILS
 
         const editButton = document.createElement("button");
         editButton.type = "button";
@@ -141,11 +176,23 @@ document.addEventListener("DOMContentLoaded", () => {
         const city = makeField("City", restaurant.city);
         const address = makeField("Address", restaurant.address);
         const cuisine = makeField("Cuisine type", restaurant.cuisine_type);
-        const photo = makeField("Restaurant photo URL", restaurant.photo_url, "url");
         const description = makeTextarea(
           "Short description",
           restaurant.description
         );
+
+        const photoLabel = document.createElement("label");
+        photoLabel.textContent = "Choose a new restaurant photo (optional)";
+
+        const photoInput = document.createElement("input");
+        photoInput.type = "file";
+        photoInput.accept = "image/*";
+        photoLabel.appendChild(photoInput);
+
+        const photoHint = document.createElement("p");
+        photoHint.className = "hint";
+        photoHint.textContent =
+          "Leave this empty to keep the current photo. Maximum 8 MB.";
 
         [
           name.label,
@@ -153,7 +200,8 @@ document.addEventListener("DOMContentLoaded", () => {
           city.label,
           address.label,
           cuisine.label,
-          photo.label,
+          photoLabel,
+          photoHint,
           description.label
         ].forEach(field => editForm.appendChild(field));
 
@@ -188,8 +236,7 @@ document.addEventListener("DOMContentLoaded", () => {
           event.preventDefault();
 
           if (!name.input.value.trim() || !slug.input.value.trim()) {
-            editMessage.textContent =
-              "Restaurant name and slug are required.";
+            editMessage.textContent = "Restaurant name and slug are required.";
             return;
           }
 
@@ -203,9 +250,21 @@ document.addEventListener("DOMContentLoaded", () => {
               city: city.input.value.trim(),
               address: address.input.value.trim(),
               cuisine_type: cuisine.input.value.trim(),
-              photo_url: photo.input.value.trim() || null,
+              photo_url: restaurant.photo_url || null,
               description: description.input.value.trim()
             };
+
+            const newPhoto = photoInput.files[0];
+
+            if (newPhoto) {
+              editMessage.textContent = "Uploading new photo...";
+              updates.photo_url = await uploadRestaurantPhoto(
+                newPhoto,
+                updates.slug
+              );
+            }
+
+            editMessage.textContent = "Saving restaurant details...";
 
             const { error } = await timeout(
               db.from("restaurants")
@@ -218,10 +277,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             editMessage.textContent = "Restaurant details updated.";
             await loadRestaurants();
+
           } catch (error) {
             editMessage.textContent =
               "Could not save details: " + error.message;
-
             updateButton.disabled = false;
             updateButton.textContent = "Save details";
           }
@@ -240,7 +299,6 @@ document.addEventListener("DOMContentLoaded", () => {
         rankInput.max = "100";
         rankInput.value = restaurant.rank_number || "";
         rankInput.placeholder = "Enter position";
-
         rankLabel.appendChild(rankInput);
 
         const message = document.createElement("p");
@@ -255,8 +313,7 @@ document.addEventListener("DOMContentLoaded", () => {
           const rank = Number(rankInput.value);
 
           if (!Number.isInteger(rank) || rank < 1 || rank > 100) {
-            message.textContent =
-              "Enter a position between 1 and 100.";
+            message.textContent = "Enter a position between 1 and 100.";
             return;
           }
 
@@ -272,12 +329,10 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             if (error) throw error;
-
             await loadRestaurants();
-          } catch (error) {
-            message.textContent =
-              "Could not save position: " + error.message;
 
+          } catch (error) {
+            message.textContent = "Could not save position: " + error.message;
             saveRankButton.disabled = false;
             saveRankButton.textContent = "Save position";
           }
@@ -293,8 +348,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         publishButton.addEventListener("click", async () => {
           if (!restaurant.is_published && !restaurant.rank_number) {
-            message.textContent =
-              "Assign a position before publishing.";
+            message.textContent = "Assign a position before publishing.";
             return;
           }
 
@@ -310,30 +364,22 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             if (error) throw error;
-
             await loadRestaurants();
-          } catch (error) {
-            message.textContent =
-              "Could not update: " + error.message;
 
+          } catch (error) {
+            message.textContent = "Could not update: " + error.message;
             publishButton.disabled = false;
             publishButton.textContent =
               restaurant.is_published ? "Unpublish" : "Publish";
           }
         });
 
-        item.append(
-          rankLabel,
-          saveRankButton,
-          publishButton,
-          message
-        );
-
+        item.append(rankLabel, saveRankButton, publishButton, message);
         adminList.appendChild(item);
       });
+
     } catch (error) {
-      adminList.textContent =
-        "Could not load listings: " + error.message;
+      adminList.textContent = "Could not load listings: " + error.message;
     }
   }
 
@@ -352,16 +398,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!admin) {
       await db.auth.signOut();
-      throw new Error(
-        "This account is not listed as an administrator."
-      );
+      throw new Error("This account is not listed as an administrator.");
     }
 
     loginPanel.classList.add("hidden");
     dashboard.classList.remove("hidden");
-
     await loadRestaurants();
   }
+
+  // LOGIN
 
   loginForm.addEventListener("submit", async event => {
     event.preventDefault();
@@ -380,15 +425,16 @@ document.addEventListener("DOMContentLoaded", () => {
       );
 
       if (error) throw error;
-
       await showDashboard(data.user);
+
     } catch (error) {
-      loginMessage.textContent =
-        "Login problem: " + error.message;
+      loginMessage.textContent = "Login problem: " + error.message;
     } finally {
       button.disabled = false;
     }
   });
+
+  // LOGOUT
 
   logoutButton.addEventListener("click", async () => {
     try {
@@ -402,9 +448,9 @@ document.addEventListener("DOMContentLoaded", () => {
       dashboard.classList.add("hidden");
       loginPanel.classList.remove("hidden");
       loginMessage.textContent = "You have signed out.";
+
     } catch (error) {
-      loginMessage.textContent =
-        "Sign-out problem: " + error.message;
+      loginMessage.textContent = "Sign-out problem: " + error.message;
     }
   });
 
@@ -413,12 +459,9 @@ document.addEventListener("DOMContentLoaded", () => {
   restaurantForm.addEventListener("submit", async event => {
     event.preventDefault();
 
-    const button = restaurantForm.querySelector(
-      'button[type="submit"]'
-    );
-
+    const button = restaurantForm.querySelector('button[type="submit"]');
     button.disabled = true;
-    saveMessage.textContent = "Saving restaurant...";
+    button.textContent = "Saving...";
 
     const restaurant = {
       name: document.getElementById("r-name").value.trim(),
@@ -426,12 +469,14 @@ document.addEventListener("DOMContentLoaded", () => {
       city: document.getElementById("r-city").value.trim(),
       address: document.getElementById("r-address").value.trim(),
       cuisine_type: document.getElementById("r-cuisine").value.trim(),
-      photo_url: document.getElementById("r-photo").value.trim() || null,
+      photo_url: null,
       description: document.getElementById("r-description").value.trim(),
       country_code: "RW",
       rank_number: Number(document.getElementById("r-rank").value),
       is_published: false
     };
+
+    const photoFile = document.getElementById("r-photo-file").files[0];
 
     try {
       if (
@@ -446,6 +491,16 @@ document.addEventListener("DOMContentLoaded", () => {
         );
       }
 
+      if (photoFile) {
+        saveMessage.textContent = "Uploading restaurant photo...";
+        restaurant.photo_url = await uploadRestaurantPhoto(
+          photoFile,
+          restaurant.slug
+        );
+      }
+
+      saveMessage.textContent = "Saving restaurant...";
+
       const { error } = await timeout(
         db.from("restaurants").insert(restaurant),
         "Saving restaurant"
@@ -458,13 +513,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
       restaurantForm.reset();
       await loadRestaurants();
+
     } catch (error) {
-      saveMessage.textContent =
-        "Could not save: " + error.message;
+      saveMessage.textContent = "Could not save: " + error.message;
+
     } finally {
       button.disabled = false;
+      button.textContent = "Save restaurant";
     }
   });
+
+  // CHECK EXISTING LOGIN SESSION
 
   (async () => {
     try {
@@ -478,6 +537,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (data.session) {
         await showDashboard(data.session.user);
       }
+
     } catch (error) {
       loginMessage.textContent = error.message;
     }
