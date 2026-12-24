@@ -332,6 +332,18 @@
 
     footer .brand-mark { background: #a17b45; }
 
+    /* Keep the footer RD logo looking like normal branding */
+    .footer-private-entry {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 50%;
+      outline-offset: 4px;
+    }
+
+    .footer-private-entry:focus-visible {
+      outline: 2px solid #c5a36c;
+    }
+
     @media (max-width: 700px) {
       .topbar { padding: 14px 5%; }
 
@@ -498,14 +510,22 @@
 </main>
 
 <footer>
-  <a class="brand" href="#">
+
+  <!-- The footer RD logo is the discreet private login entrance -->
+  <a class="brand footer-private-entry"
+     href="admin.html"
+     aria-label="Restaurant Digest"
+     title="Restaurant Digest">
+
     <span class="brand-mark">RD</span>
     <span>RESTAURANT <b>DIGEST</b></span>
+
   </a>
 
   <span>Discover. Explore. Experience.</span>
 
   <span>© <span id="year"></span> Restaurant Digest</span>
+
 </footer>
 
 <script src="config.js"></script>
