@@ -1,85 +1,29 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
   <title>Admin Dashboard | Restaurant Digest</title>
-
   <link rel="stylesheet" href="styles.css">
-
   <style>
-    .admin-body {
-      background: var(--cream);
-      min-height: 100vh;
-    }
-
-    .admin-wrap {
-      width: min(900px, 92%);
-      margin: 35px auto;
-      padding-bottom: 50px;
-    }
-
-    .admin-wrap h1 {
-      font-size: clamp(32px, 7vw, 48px);
-      font-weight: normal;
-    }
-
-    .admin-wrap .panel {
-      background: var(--paper);
-      border: 1px solid var(--line);
-      padding: 25px;
-      margin: 22px 0;
-    }
-
-    .admin-wrap label {
-      display: block;
-      margin: 16px 0;
-      font: 14px/1.5 Arial, sans-serif;
-    }
-
-    .admin-wrap input,
-    .admin-wrap textarea {
-      display: block;
-      width: 100%;
-      margin-top: 7px;
-      padding: 13px;
-      border: 1px solid var(--line);
-      border-radius: 4px;
-      background: white;
-      font: 16px Arial, sans-serif;
-    }
-
-    .admin-wrap button {
-      min-height: 46px;
-      padding: 12px 20px;
-      cursor: pointer;
-    }
-
-    .admin-wrap .status,
-    .admin-wrap .hint {
-      font: 14px/1.7 Arial, sans-serif;
-      color: var(--muted);
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
+    .admin-body { background: var(--cream); min-height: 100vh; }
+    .admin-wrap { width: min(900px, 92%); margin: 35px auto; padding-bottom: 50px; }
+    .admin-wrap h1 { font-size: clamp(32px, 7vw, 48px); font-weight: normal; }
+    .admin-wrap .panel { background: var(--paper); border: 1px solid var(--line); padding: 25px; margin: 22px 0; }
+    .admin-wrap label { display: block; margin: 16px 0; font: 14px/1.5 Arial, sans-serif; }
+    .admin-wrap input, .admin-wrap textarea { display: block; width: 100%; margin-top: 7px; padding: 13px; border: 1px solid var(--line); border-radius: 4px; background: white; font: 16px Arial, sans-serif; }
+    .admin-wrap input[type="file"] { padding: 10px; }
+    .admin-wrap button { min-height: 46px; padding: 12px 20px; cursor: pointer; }
+    .admin-wrap .status, .admin-wrap .hint { font: 14px/1.7 Arial, sans-serif; color: var(--muted); }
+    .hidden { display: none !important; }
     @media(max-width:600px) {
-      .admin-wrap .panel {
-        padding: 18px;
-      }
-
-      .admin-wrap button {
-        width: 100%;
-      }
+      .admin-wrap .panel { padding: 18px; }
+      .admin-wrap button { width: 100%; }
     }
   </style>
 </head>
-
 <body class="admin-body">
-
 <header class="topbar">
   <a class="brand" href="index.html">
     <span class="brand-mark">R</span>
@@ -88,145 +32,76 @@
 </header>
 
 <main class="admin-wrap">
-
   <section id="login-panel" class="panel">
     <p class="eyebrow">RESTAURANT DIGEST</p>
     <h1>Admin Login</h1>
     <p class="section-note">Sign in to manage restaurant listings.</p>
-
     <form id="login-form">
-      <label>
-        Email address
-        <input
-          id="email"
-          type="email"
-          required
-          autocomplete="username"
-        >
+      <label>Email address
+        <input id="email" type="email" required autocomplete="username">
       </label>
-
-      <label>
-        Password
-        <input
-          id="password"
-          type="password"
-          required
-          autocomplete="current-password"
-        >
+      <label>Password
+        <input id="password" type="password" required autocomplete="current-password">
       </label>
-
-      <button class="primary-btn" type="submit">
-        Sign in
-      </button>
-
+      <button class="primary-btn" type="submit">Sign in</button>
       <p id="login-message" class="status"></p>
     </form>
   </section>
 
   <section id="dashboard" class="hidden">
-
     <div class="dash-head">
       <div>
         <p class="eyebrow">MANAGEMENT</p>
         <h1>Restaurant Dashboard</h1>
-        <p class="section-note">
-          Manage the Top 100 Restaurants in Rwanda.
-        </p>
+        <p class="section-note">Manage the Top 100 Restaurants in Rwanda.</p>
       </div>
-
-      <button id="logout" class="secondary-btn" type="button">
-        Sign out
-      </button>
+      <button id="logout" class="secondary-btn" type="button">Sign out</button>
     </div>
 
     <section class="panel">
       <h2>Add a restaurant</h2>
-
       <form id="restaurant-form">
-
-        <label>
-          Restaurant name
+        <label>Restaurant name
           <input id="r-name" required>
         </label>
-
-        <label>
-          Slug
+        <label>Slug
           <input id="r-slug" required>
         </label>
-
-        <label>
-          Position (001–100)
-          <input
-            id="r-rank"
-            type="number"
-            min="1"
-            max="100"
-            required
-          >
+        <label>Position (001–100)
+          <input id="r-rank" type="number" min="1" max="100" required>
         </label>
-
-        <label>
-          City
+        <label>City
           <input id="r-city">
         </label>
-
-        <label>
-          Cuisine type
-          <input
-            id="r-cuisine"
-            placeholder="Example: Rwandan, Italian, Arabic"
-          >
+        <label>Cuisine type
+          <input id="r-cuisine" placeholder="Example: Rwandan, Italian, Arabic">
         </label>
-
-        <label>
-          Restaurant photo URL
-          <input
-            id="r-photo"
-            type="url"
-            placeholder="https://..."
-          >
+        <label>Choose restaurant photo
+          <input id="r-photo-file" type="file" accept="image/*">
         </label>
-
-        <label>
-          Address
+        <p class="hint">Choose a photo directly from your phone. It will upload when you save the restaurant. Maximum file size: 8 MB.</p>
+        <label>Address
           <input id="r-address">
         </label>
-
-        <label>
-          Short description
+        <label>Short description
           <textarea id="r-description" rows="4"></textarea>
         </label>
-
-        <p class="hint">
-          New restaurants are saved as unpublished.
-          Give each restaurant its own position from 001 to 100.
-        </p>
-
-        <button class="primary-btn" type="submit">
-          Save restaurant
-        </button>
-
+        <p class="hint">New restaurants are saved as unpublished. Give each restaurant its own position from 001 to 100.</p>
+        <button class="primary-btn" type="submit">Save restaurant</button>
         <p id="save-message" class="status"></p>
-
       </form>
     </section>
 
     <section>
       <h2>Existing restaurants</h2>
-      <p class="section-note">
-        Manage positions and publication status.
-      </p>
-
+      <p class="section-note">Manage positions and publication status.</p>
       <div id="admin-list"></div>
     </section>
-
   </section>
-
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="admin.js"></script>
-
 </body>
 </html>
